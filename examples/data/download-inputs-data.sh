@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"  # the files go next to this script
 ZENODO_ID="19596177"
 DEST_DIR="inputs"
 API_URL="https://zenodo.org/api/records/${ZENODO_ID}/files"

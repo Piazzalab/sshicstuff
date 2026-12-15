@@ -5,9 +5,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Project test layout
-TEST_ROOT="$(cd "${SCRIPT_DIR}/../test-data" && pwd)"
-INPUTS_DIR="${TEST_ROOT}/inputs"
-OUTDIR="${TEST_ROOT}/A-output-design"
+DATA_ROOT="$(cd "${SCRIPT_DIR}/../data" && pwd)"
+INPUTS_DIR="${DATA_ROOT}/inputs"
+OUTDIR="${DATA_ROOT}/A-output-design"
 
 mkdir -p "${OUTDIR}"
 
@@ -22,7 +22,7 @@ ANNEALING_CSV="annealing_oligo_positions.csv"
 CAPTURE_CSV="capture_oligo_positions.csv"
 
 echo "SCRIPT_DIR=${SCRIPT_DIR}"
-echo "TEST_ROOT=${TEST_ROOT}"
+echo "DATA_ROOT=${DATA_ROOT}"
 echo "INPUTS_DIR=${INPUTS_DIR}"
 echo "FASTA=${FASTA}"
 echo "OUTDIR=${OUTDIR}"

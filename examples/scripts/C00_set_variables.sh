@@ -2,13 +2,13 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TEST_ROOT="$(cd "${SCRIPT_DIR}/../test-data" && pwd)"
+DATA_ROOT="$(cd "${SCRIPT_DIR}/../data" && pwd)"
 
-INPUTS_DIR="${TEST_ROOT}/inputs"
+INPUTS_DIR="${DATA_ROOT}/inputs"
 
 
 SAMPLE="AD433_sub4M"
-OUTPUTS_DIR="${TEST_ROOT}/C-output-sshicstuff/${SAMPLE}"
+OUTPUTS_DIR="${DATA_ROOT}/C-output-sshicstuff/${SAMPLE}"
 mkdir -p "${OUTPUTS_DIR}"
 
 

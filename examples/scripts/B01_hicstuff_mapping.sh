@@ -15,9 +15,9 @@ set -Eeuo pipefail
 # ------------------------------------------------------------------------------
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TEST_ROOT="$(cd "${SCRIPT_DIR}/../test-data" && pwd)"
-INPUTS_DIR="${TEST_ROOT}/inputs"
-OUTPUT_ROOT="${TEST_ROOT}/B-output-hicstuff"
+DATA_ROOT="$(cd "${SCRIPT_DIR}/../data" && pwd)"
+INPUTS_DIR="${DATA_ROOT}/inputs"
+OUTPUT_ROOT="${DATA_ROOT}/B-output-hicstuff"
 COOL_TO_SPARSE_PY="${SCRIPT_DIR}/cool_to_sparse_matrix.py"
 
 # ------------------------------------------------------------------------------

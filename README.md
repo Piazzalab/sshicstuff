@@ -147,10 +147,10 @@ sshicstuff pipeline \
 
 ### Run steps individually
 
-The `test-scripts/` directory contains numbered shell scripts that demonstrate each step on example data. Set your paths in `C00_set_variables.sh`, then run each script in order:
+The `examples/scripts/` directory contains numbered shell scripts that demonstrate each step on example data (download it with `bash examples/data/download-inputs-data.sh`). Set your paths in `C00_set_variables.sh`, then run each script in order:
 
 ```
-test-scripts/
+examples/scripts/
 ├── C00_set_variables.sh         # define all input/output paths
 ├── C01_associate_probes.sh      # map probes → restriction fragments
 ├── C02_extract_dsdna_only.sh    # extract dsDNA-only cool
@@ -169,11 +169,12 @@ test-scripts/
 #### Minimal example (S. cerevisiae)
 
 ```bash
-cd test-scripts
+cd examples/scripts
 # Edit C00 to point at your data, then:
 bash C01_associate_probes.sh
 bash C02_extract_dsdna_only.sh
 bash C03_extract_ssdna_only.sh
+bash C05_filter_contacts.sh
 bash C07_build_profiles.sh
 bash C09_compute_stats.sh
 ```

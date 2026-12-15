@@ -44,7 +44,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Read mapping, from FASTQ to .cool (test-scripts/B01_hicstuff_mapping.sh).
+# Read mapping, from FASTQ to .cool (examples/scripts/B01_hicstuff_mapping.sh).
 mapping = [
     "cooler<0.12",  # 0.12.1 zoomify rejects the merged last bins of hicstuff rebin
     "hicstuff==4.3.0",
