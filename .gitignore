@@ -5,6 +5,8 @@
 .idea/
 
 # data directories
+test-data/*output*
+test-data/*input*
 data/outputs
 outputs/
 
