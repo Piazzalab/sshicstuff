@@ -33,8 +33,14 @@ from datetime import datetime
 from pathlib import Path
 
 from sshicstuff.core import aggregation, contacts, coverage, profiles, schemas, stats
-from sshicstuff.core.cool import CoolInput, balance_cool, ensure_cool
-from sshicstuff.core.io import get_bin_suffix, require_exists, safe_copy
+from sshicstuff.core.cool import CoolInput, balance_cool, ensure_cool, load_cool
+from sshicstuff.core.io import (
+    check_chr_coords,
+    get_bin_suffix,
+    read_chr_coords,
+    require_exists,
+    safe_copy,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -179,6 +185,13 @@ def run_pipeline(cfg: PipelineConfig) -> None:
     # From this point on, the canonical cooler stem is the canonical
     # sample identifier for all downstream flat outputs.
     sample_name = canonical_cool.stem
+
+    # Fail now rather than after the long steps if the two do not match.
+    check_chr_coords(
+        load_cool(canonical_cool).chromsizes.to_dict(),
+        read_chr_coords(cfg.chr_coordinates),
+        cfg.chr_coordinates,
+    )
 
     if cfg.balance_input:
         logger.info("[Pipeline] Step 1b — ICE-balance canonical input cool.")

@@ -23,9 +23,11 @@ import pandas as pd
 from sshicstuff.core.contacts import export_probe_matrix_to_cooler
 from sshicstuff.core import schemas
 from sshicstuff.core.io import (
+    check_chr_coords,
     detect_delimiter,
     get_bin_suffix,
     guard_overwrite,
+    read_chr_coords,
     read_oligo_capture,
     read_profile,
     require_exists,
@@ -157,10 +159,7 @@ def build_profile(
     # ------------------------------------------------------------------ #
     # 1. Load reference tables
     # ------------------------------------------------------------------ #
-    df_coords = pd.read_csv(
-        str(chromosomes_coord_path), sep=detect_delimiter(chromosomes_coord_path)
-    )
-    df_coords.columns = [c.lower() for c in df_coords.columns]
+    df_coords = read_chr_coords(chromosomes_coord_path)
     chrom_order = df_coords[schemas.COL_CHR].unique().tolist()
 
     df_chr_len = df_coords[[schemas.COL_CHR, schemas.COL_LENGTH]].copy()
@@ -176,7 +175,7 @@ def build_profile(
     # ------------------------------------------------------------------ #
     # 2. Build genome-wide contact table from the filtered pairs
     # ------------------------------------------------------------------ #
-    df_filtered = pd.read_csv(str(filtered_table_path), sep="\t")
+    df_filtered = pd.read_csv(str(filtered_table_path), sep="\t", low_memory=False)
     df_contacts = pd.DataFrame(
         columns=[schemas.COL_CHR, schemas.COL_START, schemas.COL_SIZES],
         dtype=object,
@@ -210,6 +209,12 @@ def build_profile(
             [schemas.COL_CHR, schemas.COL_START, schemas.COL_SIZES], as_index=False
         )
         .sum()
+    )
+
+    check_chr_coords(
+        dict.fromkeys(df_contacts[schemas.COL_CHR].unique()),
+        df_coords,
+        chromosomes_coord_path,
     )
 
     # Sort by chromosome order
@@ -553,7 +558,7 @@ def build_probe_matrix(
     fragments = df_oligo[schemas.COL_FRAGMENT].astype(int).tolist()
     frag_to_probe = {f: p for p, f in zip(probes, fragments)}
 
-    df = pd.read_csv(str(filtered_table_path), sep="\t")
+    df = pd.read_csv(str(filtered_table_path), sep="\t", low_memory=False)
     df = df[df["frag_a"].isin(fragments) & df["frag_b"].isin(fragments)].copy()
 
     df["probe_a"] = df["frag_a"].map(frag_to_probe)

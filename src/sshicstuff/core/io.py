@@ -12,6 +12,7 @@ import logging
 import shutil
 import sys
 from pathlib import Path
+from typing import Mapping
 
 import numpy as np
 import pandas as pd
@@ -185,6 +186,54 @@ def read_chr_coords(path: str | Path) -> pd.DataFrame:
     df = pd.read_csv(path, sep=detect_delimiter(path))
     df.columns = [c.lower() for c in df.columns]
     return df
+
+
+def check_chr_coords(
+    chrom_sizes: Mapping[str, int | None],
+    df_coords: pd.DataFrame,
+    coords_path: str | Path,
+) -> None:
+    """Check that the chromosome table describes every chromosome of the data.
+
+    A chromosome missing from the table has no genome position, so its contacts
+    cannot be placed in the profiles.
+
+    Parameters
+    ----------
+    chrom_sizes:
+        Chromosome name → length in the contact data (None when unknown).
+    df_coords:
+        Chromosome coordinates, as returned by :func:`read_chr_coords`.
+    coords_path:
+        Path of the table, for the messages.
+
+    Raises
+    ------
+    ValueError
+        If a chromosome of the data is missing from the table.
+    """
+    table = dict(zip(df_coords[schemas.COL_CHR], df_coords[schemas.COL_LENGTH]))
+
+    missing = [c for c in chrom_sizes if c not in table]
+    if missing:
+        unused = [str(c) for c in table if c not in chrom_sizes]
+        message = (
+            f"Chromosome(s) {', '.join(map(str, missing))} are in the contact data "
+            f"but not in the chromosome table '{Path(coords_path).name}'."
+        )
+        if unused:
+            message += (
+                f" The table has {', '.join(unused)}, not found in the contact data: "
+                "are they the same chromosomes under another name?"
+            )
+        raise ValueError(message + " Names must match exactly.")
+
+    for chrom, size in chrom_sizes.items():
+        if size is not None and size != table[chrom]:
+            logger.warning(
+                "[Coords] Length of %s differs: %d bp in the contact data, %s bp in %s.",
+                chrom, size, table[chrom], Path(coords_path).name,
+            )
 
 
 def read_sparse_contacts(path: str | Path) -> pd.DataFrame:
