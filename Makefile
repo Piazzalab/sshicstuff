@@ -5,6 +5,7 @@ ENV_NAME    := sshicstuff_env
 YAML        := environment.yml
 LOCK_FILE   := conda-lock.yml
 OLIGO_DIR   := oligo4sshic
+OLIGO_URL   ?= https://gitbio.ens-lyon.fr/LBMC/GM/oligo4sshic.git
 
 MAMBA       ?= mamba
 CONDA_LOCK  ?= conda-lock
@@ -79,7 +80,7 @@ install-oligo4sshic:
 		echo "Please install Rust first: https://rustup.rs"; \
 		exit 1; \
 	fi
-	@test -d $(OLIGO_DIR) || $(GIT) clone git@gitbio.ens-lyon.fr:LBMC/GM/oligo4sshic.git $(OLIGO_DIR)
+	@test -d $(OLIGO_DIR) || $(GIT) clone $(OLIGO_URL) $(OLIGO_DIR)
 	$(CARGO) install --path $(OLIGO_DIR)
 
 clean:
