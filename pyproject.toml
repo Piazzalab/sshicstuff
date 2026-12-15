@@ -33,7 +33,6 @@ dependencies = [
     "dash==2.17.1",
     "dash-bootstrap-components==1.6.0",
     "dash-daq==0.5.0",
-    "docopt~=0.6.2",
     "flask~=3.0.3",
     "kaleido==0.2.1",
     "matplotlib>=3.9",
@@ -41,6 +40,7 @@ dependencies = [
     "pandas>=2.2.3",
     "plotly==5.24.0",
     "requests>=2.32",
+    "rich-argparse>=1.7",
 ]
 
 [project.optional-dependencies]
@@ -57,7 +57,10 @@ dev = ["pytest>=8.1"]
 Homepage = "https://github.com/Piazzalab/sshicstuff"
 
 [project.scripts]
-sshicstuff = "sshicstuff.main:main"
+sshicstuff = "sshicstuff.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

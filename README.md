@@ -241,9 +241,10 @@ TSV with one row per chromosome:
 
 ## CLI reference
 
-Full help for any subcommand:
+List the subcommands, or the options of one of them:
 
 ```bash
+sshicstuff --help
 sshicstuff <subcommand> --help
 ```
 
@@ -251,7 +252,7 @@ sshicstuff <subcommand> --help
 
 ```bash
 # Associate probes to fragments
-sshicstuff associate -m sample.cool -c capture_oligo_positions.csv -o results/
+sshicstuff associate -m sample.cool -c capture_oligo_positions.csv -o capture_associated.csv
 
 # ICE balancing (writes weights in-place to the cool)
 sshicstuff balance -m sample.cool
@@ -259,13 +260,15 @@ sshicstuff balance -m sample.cool
 # Extract dsDNA-only cool (for unbiased dsDNA contact analysis)
 sshicstuff dsdnaonly -m sample.cool -c capture_associated.csv -o results/
 
-# Build 4C-like profiles
-sshicstuff profile -m sample_filtered.cool -c capture_associated.csv \
-  -C chr_coordinates.tsv -o results/
+# Keep the contacts of the probes, then build their 4C-like profiles
+sshicstuff filter -m sample.cool -c capture_associated.csv \
+  -o results/sample_filtered.cool -t results/sample_filtered.tsv
+sshicstuff profile -f results/sample_filtered.tsv -c capture_associated.csv \
+  -C chr_coordinates.tsv -o results/sample_0kb_profile_contacts.tsv
 
-# Rebin to 1 kb and 10 kb
+# Rebin to 1 kb
 sshicstuff rebin -p results/sample_0kb_profile_contacts.tsv \
-  -C chr_coordinates.tsv -b 1000 -b 10000 -o results/
+  -C chr_coordinates.tsv -b 1000 -o results/sample_1kb_profile_contacts.tsv
 
 # Compute per-probe statistics with ICE-balanced denominator
 sshicstuff stats \
@@ -345,7 +348,7 @@ sshicstuff has been developed and validated primarily on *S. cerevisiae* (~12 Mb
 
 - **Contact storage:** Cooler uses HDF5 with chunked storage and on-the-fly compression. Fragment-level `.cool` files for mammalian genomes (tens of billions of contacts) are handled efficiently without loading the full matrix into memory.
 - **Profile computation:** contact profiles are built fragment-by-fragment by iterating over Cooler pixel tables in chunks, keeping memory usage constant regardless of genome size.
-- **Rebinning:** `rebin_profile_df` operates entirely in-memory on the 1-D profile, which is orders of magnitude smaller than the 2-D matrix. For very large genomes, profile computation can be restricted to a subset of chromosomes.
+- **Rebinning:** `rebin_profile_df` operates entirely in-memory on the 1-D profile, which is orders of magnitude smaller than the 2-D matrix.
 - **Statistics:** cis/trans and inter-chromosomal statistics query the cooler pixel table in chromosome-level slices.
 
 For large-genome applications (human, maize) we recommend:
@@ -353,9 +356,6 @@ For large-genome applications (human, maize) we recommend:
 ```bash
 # Balance on a dedicated cool with only dsDNA contacts
 sshicstuff balance -m sample_dsdna_only.cool
-
-# Restrict profile to chromosomes of interest
-sshicstuff profile ... --chromosomes chr1,chr2,chr3
 
 # Use --balanced for bias-corrected statistics
 sshicstuff stats ... --balanced

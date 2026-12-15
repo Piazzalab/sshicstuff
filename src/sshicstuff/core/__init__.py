@@ -1,4 +1,5 @@
 # This file is used to import all the functions from the other files in the core folder
+from ..log import logger  # importing it sets up the messages of the whole package
 from .aggregation import *
 from .contacts import *
 from .coverage import *
