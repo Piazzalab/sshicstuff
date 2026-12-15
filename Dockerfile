@@ -26,19 +26,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # ---- Copy only dependency files (for caching) ----
-COPY environment.yml requirements.txt pyproject.toml README.md /app/
+COPY environment.yml pyproject.toml README.md /app/
 
 # ---- Build frozen env (atomic, cachable) ----
 ENV MAMBA_DOCKERFILE_ACTIVATE=1
 SHELL ["/bin/bash", "-lc"]
 RUN micromamba create -y -n sshicstuff_env -f environment.yml \
-    && micromamba run -n sshicstuff_env pip install --upgrade pip \
-    && micromamba run -n sshicstuff_env pip install -r requirements.txt \
+    && mkdir -p src \
+    && micromamba run -n sshicstuff_env pip install --no-cache-dir ".[mapping]" \
     && micromamba clean -a -y
 
 # ---- Copy the full app only AFTER ----
 COPY . /app
-RUN micromamba run -n sshicstuff_env pip install -e .
+RUN micromamba run -n sshicstuff_env pip install --no-deps -e .
 
 # === Reste inchangé ===
 COPY --from=o4s-builder /src/oligo4sshic/target/release/oligo4sshic /usr/local/bin/oligo4sshic

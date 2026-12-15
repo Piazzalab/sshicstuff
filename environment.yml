@@ -1,20 +1,18 @@
+# Full environment: probe design, read mapping (hicstuff) and analysis.
+# Use "make all": it also installs the Python packages (pyproject.toml) and
+# the oligo4sshic binary in this environment.
 name: sshicstuff_env
 channels:
   - conda-forge
   - bioconda
 
 dependencies:
-  - python=3.12.7
-  - pip=24.3.1
+  - python=3.12  # parasplit 1.1.5 does not run on Python 3.14
+  - pip
 
-  # Bioinformatics tools
-  - bowtie2=2.5.4
-  - cooler=0.10.2
-  - minimap2=2.28
-  - pairtools=1.1.0
-  - pysam=0.22.1
-  - samtools=1.21
-  - seqtk=1.4
-
-  # Build tools
-  - python-build=1.2.2.post1
+  # Command-line tools, not available from PyPI
+  - bowtie2=2.5.5
+  - minimap2=2.31
+  - pigz
+  - samtools=1.25
+  - seqtk=1.5

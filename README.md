@@ -56,56 +56,40 @@ sshicstuff uses a **cool-first** architecture: the canonical 2-D contact object 
 
 ## Installation
 
-### Requirements
+One environment covers the whole workflow: probe design (`oligo4sshic`), read mapping (`parasplit`, `hicstuff`) and analysis (`sshicstuff`).
 
-- Linux (x86\_64) or macOS (Apple Silicon)
-- [mamba](https://mamba.readthedocs.io/) or [conda](https://docs.conda.io/en/latest/) — mamba is strongly recommended
-- **git** — required to clone the `oligo4sshic` submodule
-- **Rust / cargo** — required to build the `oligo4sshic` probe-design binary ([install via rustup](https://rustup.rs))
+### Full install
 
-> If you only need the Python analysis pipeline and do not use the `design` subcommand, Rust is not required.
-
-### Quick install
+You need Linux (x86\_64) or macOS, **git**, and [mamba](https://mamba.readthedocs.io/).
 
 ```bash
-git clone --recurse-submodules https://github.com/Piazzalab/sshicstuff.git
+git clone https://github.com/Piazzalab/sshicstuff.git
 cd sshicstuff
 make all
+mamba activate sshicstuff_env
 ```
 
-`make all` creates the conda environment, installs the Python package, and builds the `oligo4sshic` binary.
+`make all` creates the environment, installs the Python packages, builds `oligo4sshic`, and checks that every tool runs. Rust is installed in the environment if `cargo` is not already available.
 
-### Manual step-by-step
+After a `git pull`, run `make update`.
+
+### Analysis only
+
+If you already have `.cool` files, `sshicstuff` installs with pip alone, on Python 3.12 to 3.14:
 
 ```bash
-# 1. Clone with submodules
-git clone --recurse-submodules https://github.com/Piazzalab/sshicstuff.git
-cd sshicstuff
-
-# 2. Create and activate the environment
-mamba env create -f environment.yml
-conda activate sshicstuff
-
-# 3. Install the Python package (editable)
-pip install -e .
-
-# 4. (Optional) Build the oligo4sshic Rust binary
-cd oligo4sshic && cargo build --release
-cp target/release/oligo4sshic $(conda info --base)/envs/sshicstuff/bin/
+pip install git+https://github.com/Piazzalab/sshicstuff.git
 ```
 
-### Reproducible environment (conda-lock)
+This does not include the mapping tools, `oligo4sshic` (needed by `design`) or `seqtk` (needed by `subsample`).
 
-A fully locked environment specification is provided in `conda-lock.yml`. This pins every package, including transitive dependencies, to exact versions and checksums, guaranteeing identical environments across machines regardless of solver behaviour:
+### Exact versions
+
+`conda-lock.yml` and `requirements-lock.txt` pin every package (linux-64). With [conda-lock](https://conda.github.io/conda-lock/) installed, use them instead of `make all` for reproducible analyses:
 
 ```bash
-conda-lock install --name sshicstuff conda-lock.yml
-conda activate sshicstuff
-pip install -e .
+make env-lock
 ```
-
-> **Recommendation for reproducible analyses:** use `conda-lock.yml` rather than `environment.yml`.  
-> To regenerate the lock file after updating dependencies: `make lock`.
 
 ### Docker
 
@@ -123,12 +107,15 @@ docker run --rm -p 8050:8050 -v $(pwd):/data sshicstuff
 
 | Target | Description |
 |--------|-------------|
-| `make all` | Full install (env + package + binary) |
-| `make env` | Create conda environment only |
-| `make install` | Install Python package (`pip install -e .`) |
-| `make build-oligo` | Build the `oligo4sshic` Rust binary |
-| `make lock` | Regenerate conda-lock file |
-| `make clean` | Remove build artefacts |
+| `make all` | Full install |
+| `make update` | Update an existing environment |
+| `make check` | Check that every tool of the workflow runs |
+| `make clean` | Remove the environment |
+| `make env` | Create the conda environment only |
+| `make install` | Install the Python packages only |
+| `make oligo4sshic` | Build and install `oligo4sshic` only |
+| `make env-lock` | Full install with the exact locked versions |
+| `make lock` | Regenerate the lock files |
 
 ---
 

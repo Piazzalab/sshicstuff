@@ -107,11 +107,8 @@ else
 fi
 
 # hicstuff version string for filenames
-hcsver_raw="$(hicstuff -v 2>/dev/null || hicstuff --version 2>/dev/null || echo unknown)"
-hcsver="v${hcsver_raw}"
-hcsver="${hcsver// /_}"
-hcsver="${hcsver//./}"
-hcsver="${hcsver//\//_}"
+hcsver="$(hicstuff --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -n 1 || true)"
+hcsver="v${hcsver//./}"
 
 # ------------------------------------------------------------------------------
 # Run
