@@ -340,7 +340,9 @@ def _split_fragment_to_bins(
                 new_row[col] = (val * frac) if pd.notna(val) else 0.0
             parts.append(new_row)
 
-    return pd.DataFrame(parts, columns=df.columns)
+    # The rows carry COL_CHR_BINS, which *df* does not have: keep it, or the
+    # split fragments end up with no bin and are dropped by the groupby.
+    return pd.DataFrame(parts, columns=[*df.columns, schemas.COL_CHR_BINS])
 
 
 def rebin_profile_df(
