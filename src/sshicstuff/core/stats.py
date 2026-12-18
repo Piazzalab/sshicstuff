@@ -44,6 +44,7 @@ def compute_stats(
     cis_range: int = 50_000,
     use_balanced: bool = False,
     force: bool = False,
+    suffix: str = "",
 ) -> tuple[Path, Path, Path] | None:
     """Compute per-probe contact statistics.
 
@@ -74,6 +75,9 @@ def compute_stats(
         the profile TSV as they are internal probe ratios.
     force:
         Overwrite existing output files.
+    suffix:
+        Appended to the sample name in the output file names (e.g. ``_ice``),
+        so runs on different value spaces do not overwrite or shadow each other.
 
     Returns
     -------
@@ -94,7 +98,7 @@ def compute_stats(
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    sample = cool_path.stem
+    sample = cool_path.stem + suffix
     stats_path = output_dir / f"{sample}_statistics.tsv"
     chr_freq_path = output_dir / f"{sample}_norm_chr_freq.tsv"
     inter_chr_freq_path = output_dir / f"{sample}_norm_inter_chr_freq.tsv"

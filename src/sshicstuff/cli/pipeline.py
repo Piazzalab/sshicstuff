@@ -40,9 +40,11 @@ class Pipeline(Command):
         g.add_argument("-r", "--cis-range", type=int, default=50_000, metavar="BP",
                        help="cis window around each probe, for the statistics")
         g.add_argument("-N", "--normalize", action="store_true",
-                       help="also write the fraction_viewpoint profiles")
+                       help="also write the fraction_viewpoint profiles (not with --balance-input)")
         g.add_argument("--balance-input", action="store_true",
-                       help="ICE-balance the input .cool first")
+                       help=("ICE-balance the input .cool and build every profile, matrix,"
+                             " coverage and statistic from the balanced values"
+                             " ('_ice' files, no raw counts)"))
         g.add_argument("--balance-dsdna", action="store_true",
                        help="ICE-balance the dsDNA-only .cool")
         g.add_argument("--balanced-stats", action="store_true",

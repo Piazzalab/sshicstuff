@@ -149,6 +149,7 @@ def filter_contacts(
     output_cool_path: str | Path | None = None,
     output_tsv_path: str | Path | None = None,
     force: bool = False,
+    balance: bool = False,
 ) -> tuple[Path, Path] | None:
     """Filter a cooler to retain only probe-associated contacts.
 
@@ -176,6 +177,13 @@ def filter_contacts(
         Destination paths. Default names are derived from *cool_path*.
     force:
         Overwrite existing outputs.
+    balance:
+        Write ICE-balanced values (``count * weight1 * weight2``) in the
+        ``contacts`` column of the joined TSV instead of raw counts, so that
+        every profile built from it is ICE-balanced. Requires a ``weight``
+        column in the cooler. Pixels touching a bin masked by ICE (NaN
+        weight) are dropped. The filtered ``.cool`` always keeps the raw
+        counts (with the weights inherited from the input).
 
     Returns
     -------
@@ -233,6 +241,16 @@ def filter_contacts(
     )
 
     # -- Build and write the joined TSV for profile construction ------------
+    if balance:
+        df_balanced = pixels_df(clr, balance=True).loc[mask]
+        df_filtered[schemas.COL_COOL_COUNT] = df_balanced[schemas.COL_COOL_COUNT].to_numpy()
+        n_masked = int(df_filtered[schemas.COL_COOL_COUNT].isna().sum())
+        df_filtered = df_filtered.dropna(subset=[schemas.COL_COOL_COUNT])
+        logger.info(
+            "[Filter] ICE-balanced values in the TSV (%d pixels on ICE-masked bins dropped).",
+            n_masked,
+        )
+
     # Columns: frag_a, frag_b, contacts + per-side (chr, start, end, size,
     # name, type, sequence). The 'a'/'b' suffixes are kept for continuity
     # with the previous graal-based output format.

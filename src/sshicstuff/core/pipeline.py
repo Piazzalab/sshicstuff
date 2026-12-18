@@ -33,7 +33,7 @@ from datetime import datetime
 from pathlib import Path
 
 from sshicstuff.core import aggregation, contacts, coverage, profiles, schemas, stats
-from sshicstuff.core.cool import CoolInput, balance_cool, ensure_cool, load_cool
+from sshicstuff.core.cool import CoolInput, balance_cool, ensure_cool, has_balancing, load_cool
 from sshicstuff.core.io import (
     check_chr_coords,
     get_bin_suffix,
@@ -249,59 +249,50 @@ def run_pipeline(cfg: PipelineConfig) -> None:
     # ------------------------------------------------------------------
     logger.info("[Pipeline] Step 4/9 — Compute coverage tracks.")
 
-    coverage.compute_coverage(
-        cool_path=canonical_cool,
-        output_dir=output_dir,
-        normalization=schemas.Normalization.NONE,
-        force=cfg.force,
-    )
-
-    if cfg.balance_input:
-        coverage.compute_coverage(
-            cool_path=canonical_cool,
-            output_dir=output_dir,
-            normalization=schemas.Normalization.ICE_BALANCED,
-            force=cfg.force,
-        )
-
-    if dsdna_cool is not None:
-        coverage.compute_coverage(
-            cool_path=dsdna_cool,
-            output_dir=output_dir,
-            normalization=schemas.Normalization.NONE,
-            force=cfg.force,
-        )
-        if cfg.balance_dsdna:
-            coverage.compute_coverage(
-                cool_path=dsdna_cool,
-                output_dir=output_dir,
-                normalization=schemas.Normalization.ICE_BALANCED,
-                force=cfg.force,
+    # With balance_input the coverage tracks are ICE-balanced only, like the
+    # profiles below. The derived coolers inherit the input weights when they
+    # are written; one left over from an earlier unbalanced run has none and
+    # keeps a raw track (with a warning) until the run is redone with --force.
+    for cool, balanced in [
+        (canonical_cool, cfg.balance_input),
+        (dsdna_cool, cfg.balance_input or cfg.balance_dsdna),
+        (ssdna_cool, cfg.balance_input),
+        (ss2ss_cool, cfg.balance_input),
+    ]:
+        if cool is None:
+            continue
+        if balanced and not has_balancing(load_cool(cool)):
+            logger.warning(
+                "[Pipeline] %s has no ICE weights (left over from an earlier run?) "
+                "— writing raw coverage instead. Rerun with --force.",
+                Path(cool).name,
             )
-
-    if ssdna_cool is not None:
+            balanced = False
         coverage.compute_coverage(
-            cool_path=ssdna_cool,
+            cool_path=cool,
             output_dir=output_dir,
-            normalization=schemas.Normalization.NONE,
-            force=cfg.force,
-        )
-
-    if ss2ss_cool is not None:
-        coverage.compute_coverage(
-            cool_path=ss2ss_cool,
-            output_dir=output_dir,
-            normalization=schemas.Normalization.NONE,
+            normalization=(schemas.Normalization.ICE_BALANCED if balanced
+                           else schemas.Normalization.NONE),
             force=cfg.force,
         )
 
     # ------------------------------------------------------------------
     # 6. Filter probe-associated contacts -> cool + joined TSV
     # ------------------------------------------------------------------
+    # With balance_input, every 1-D output (profiles, probe matrix, rebinned
+    # profiles, aggregates, stats) is built from ICE-balanced values. Those are
+    # not read counts, so no "_contacts" file is written: the value space is
+    # named "_ice".
+    # Distinct names also keep a raw run and an ICE run in the same output
+    # directory from shadowing each other through the overwrite guards.
+    ice = cfg.balance_input
+    space = "ice" if ice else "contacts"
     logger.info("[Pipeline] Step 5/9 — Filter contacts to probe-associated pairs.")
 
     filtered_cool = output_dir / f"{sample_name}_filtered.cool"
-    filtered_tsv = output_dir / f"{sample_name}_filtered.tsv"
+    filtered_tsv = output_dir / (
+        f"{sample_name}_filtered_ice.tsv" if ice else f"{sample_name}_filtered.tsv"
+    )
 
     filter_result = contacts.filter_contacts(
         cool_path=canonical_cool,
@@ -309,6 +300,7 @@ def run_pipeline(cfg: PipelineConfig) -> None:
         output_cool_path=filtered_cool,
         output_tsv_path=filtered_tsv,
         force=cfg.force,
+        balance=ice,
     )
     if filter_result is None:
         # Guard path: outputs already exist, keep the requested paths.
@@ -322,10 +314,19 @@ def run_pipeline(cfg: PipelineConfig) -> None:
     # ------------------------------------------------------------------
     logger.info("[Pipeline] Step 6/9 — Build fragment-level probe profiles.")
 
-    contacts_profile_path = output_dir / f"{sample_name}_0kb_profile_contacts.tsv"
+    contacts_profile_path = output_dir / f"{sample_name}_0kb_profile_{space}.tsv"
+    # ICE balancing brings every row of the matrix, hence every probe profile,
+    # to a sum of ~1: dividing by the probe total again (fraction_viewpoint)
+    # would only write a near-identical copy, so it is skipped.
+    viewpoint = cfg.normalization == schemas.Normalization.FRACTION_VIEWPOINT
+    if viewpoint and ice:
+        logger.warning(
+            "[Pipeline] --normalize is ignored with --balance-input: the ICE "
+            "profiles already sum to ~1 per probe."
+        )
+        viewpoint = False
     profile_norm = (
-        schemas.Normalization.FRACTION_VIEWPOINT
-        if cfg.normalization == schemas.Normalization.FRACTION_VIEWPOINT
+        schemas.Normalization.FRACTION_VIEWPOINT if viewpoint
         else schemas.Normalization.NONE
     )
 
@@ -342,16 +343,16 @@ def run_pipeline(cfg: PipelineConfig) -> None:
     profiles.build_probe_matrix(
         filtered_table_path=filtered_tsv,
         oligo_capture_with_frag_path=oligo_with_frag,
-        output_path=output_dir / f"{sample_name}_probe_matrix.tsv",
+        output_path=output_dir / (
+            f"{sample_name}_probe_matrix_ice.tsv" if ice else f"{sample_name}_probe_matrix.tsv"
+        ),
         normalization=schemas.Normalization.NONE,
         force=cfg.force,
     )
 
     # If the normalized profile was requested, build_profile writes it
-    # alongside the contacts profile using the same basename.
-    freq_profile_path = Path(
-        str(contacts_profile_path).replace("contacts", "frequencies")
-    )
+    # alongside the first profile using the same basename.
+    freq_profile_path = output_dir / f"{sample_name}_0kb_profile_frequencies.tsv"
 
     # ------------------------------------------------------------------
     # 8. Probe-level statistics
@@ -365,8 +366,9 @@ def run_pipeline(cfg: PipelineConfig) -> None:
         oligo_capture_with_frag_path=oligo_with_frag,
         output_dir=output_dir,
         cis_range=cfg.cis_region_size,
-        use_balanced=cfg.use_balanced_stats,
+        use_balanced=cfg.use_balanced_stats or ice,
         force=cfg.force,
+        suffix="_ice" if ice else "",
     )
 
     # ------------------------------------------------------------------
@@ -375,7 +377,7 @@ def run_pipeline(cfg: PipelineConfig) -> None:
     logger.info("[Pipeline] Step 8/9 — Rebin profiles.")
 
     src_profiles: list[Path] = [contacts_profile_path]
-    if freq_profile_path.exists():
+    if profile_norm == schemas.Normalization.FRACTION_VIEWPOINT and freq_profile_path.exists():
         src_profiles.append(freq_profile_path)
 
     for bin_size in cfg.bin_sizes:
@@ -393,18 +395,17 @@ def run_pipeline(cfg: PipelineConfig) -> None:
     # ------------------------------------------------------------------
     logger.info("[Pipeline] Step 9/9 — Aggregate around centromeres and telomeres.")
 
-    agg_norm = (
-        schemas.Normalization.FRACTION_VIEWPOINT
-        if cfg.normalization == schemas.Normalization.FRACTION_VIEWPOINT
-        else schemas.Normalization.NONE
-    )
+    agg_norm = profile_norm
 
     for landmark, bin_size, window_size in [
         ("centromeres", cfg.cen_aggregated_binning, cfg.cen_agg_window_size),
         ("telomeres", cfg.telo_agg_binning, cfg.telo_agg_window_size),
     ]:
         preferred_src = (
-            freq_profile_path if freq_profile_path.exists() else contacts_profile_path
+            freq_profile_path
+            if profile_norm == schemas.Normalization.FRACTION_VIEWPOINT
+            and freq_profile_path.exists()
+            else contacts_profile_path
         )
         agg_profile = _build_rebinned_output_path(preferred_src, bin_size)
 
